@@ -57,10 +57,12 @@ The functions in ``trace_on_det.py`` evaluate whether a focal-plane point lies
 within an active detector footprint and therefore can be traced through the
 instrument optics.
 
-``test_foot()`` takes focal-plane coordinates, detector information, and
-wavelength limits, then asks the Roman optical model to compute the detector
-trace and returns ``1`` if the trace stays inside the detector bounds and ``0``
-otherwise. This is used after converting sky coordinates into focal-plane
+``test_foot()`` takes scalar or broadcastable array focal-plane coordinates,
+detector information, and wavelength limits. It returns a boolean (or an array
+of booleans) indicating whether both wavelength endpoints fall within the
+detector bounds. Points with invalid optical-model coordinates or an
+out-of-bounds first endpoint are rejected before evaluating the second.
+This is used after converting sky coordinates into focal-plane
 coordinates to answer the practical question: "Is this source on a valid
 detector region for the requested wavelength range?"
 
