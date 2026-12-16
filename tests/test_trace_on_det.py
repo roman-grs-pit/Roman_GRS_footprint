@@ -79,6 +79,25 @@ def test_scalar_bounds_and_empty_inputs(footprint):
     assert result.dtype == bool
 
 
+def test_slow_scalar_footprint_preserves_original_behavior(footprint):
+    calls = []
+
+    def get_beam_trace(x, y, det, width):
+        calls.append((x, y, det, width, footprint.optmod.wl_grid.copy()))
+        return {"trace_sca_x": [np.array([0, 9])], "trace_sca_y": [np.array([1, 8])]}
+
+    footprint.optmod._get_beam_trace = get_beam_trace
+    assert footprint.test_foot_slow(2.5, 3.5, min_pix=0, max_pix=10, det=4, min_lam_4foot=1.2, max_lam_4foot=1.8) == 1
+    assert calls[0][:4] == (2.5, 3.5, 4, 1)
+    np.testing.assert_array_equal(calls[0][4], [1.2, 1.8])
+
+    footprint.optmod._get_beam_trace = lambda *args, **kwargs: {
+        "trace_sca_x": [np.array([0, 10])],
+        "trace_sca_y": [np.array([1, 8])],
+    }
+    assert footprint.test_foot_slow(2.5, 3.5, min_pix=0, max_pix=10) == 0
+
+
 def test_incompatible_shapes_raise(footprint):
     with pytest.raises(ValueError):
         footprint.test_foot(np.zeros(2), np.zeros(3))
