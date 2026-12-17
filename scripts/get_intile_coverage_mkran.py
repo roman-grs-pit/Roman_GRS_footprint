@@ -116,6 +116,11 @@ parser.add_argument(
     "--decpa", help="add diff in DEC for the flipped roll angles", default=0, type=float)
 parser.add_argument(
     "--par", help="whether to use the parallel processing", action="store_true")
+parser.add_argument(
+    "--slow",
+    help="use scalar beam tracing instead of vectorized footprint evaluation",
+    action="store_true",
+)
 args = parser.parse_args()
 
 if args.tilefile is None:
@@ -301,18 +306,23 @@ for chunk in range(0, Nchunk):
                 selp &= xpixl < 5088
                 selp &= ypixl > -1000
                 selp &= ypixl < 5088
-                for i in range(0, len(xpixl[selp])):
-                    xfpai = xfpa[selp][i]
-                    yfpai = yfpa[selp][i]
-                    test = 0
-
-                    test = trace_on_det.test_foot(
-                        xfpai, yfpai, det=det, min_lam_4foot=minwav, max_lam_4foot=maxwav)
-                    if test == 1:
-                        idx_det = ran_indices_tl[selp][i]
-                        idx.append(idx_det)
-                        # append the detector number to the list of bits for this point
-                        det_bits.append(int(det))
+                if args.slow:
+                    on_detector = np.array(
+                        [
+                            trace_on_det.test_foot_slow(
+                                x, y, det=det, min_lam_4foot=minwav, max_lam_4foot=maxwav
+                            )
+                            for x, y in zip(xfpa[selp], yfpa[selp])
+                        ],
+                        dtype=bool,
+                    )
+                else:
+                    on_detector = trace_on_det.test_foot(
+                        xfpa[selp], yfpa[selp], det=det, min_lam_4foot=minwav, max_lam_4foot=maxwav
+                    )
+                matched_indices = ran_indices_tl[selp][on_detector]
+                idx.extend(matched_indices)
+                det_bits.extend([int(det)] * len(matched_indices))
         return idx, det_bits, eid
 
     if args.par:
